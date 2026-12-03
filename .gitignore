@@ -1,0 +1,18 @@
+# Env / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Pipeline output (generated videos, frames, manifests)
+output/
+
+# Scraped trending data (regenerate with `run.py trending`; FastMoss data
+# should not be publicly redistributed)
+data/fastmoss_products.csv
+
+# OS noise
+.DS_Store
