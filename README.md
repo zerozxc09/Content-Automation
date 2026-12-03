@@ -36,7 +36,24 @@ python3 -m venv .venv
 .venv/bin/python run.py run --product P003        # by id
 .venv/bin/python run.py run --data data/fastmoss_products.csv --product FM-001
 .venv/bin/python run.py run --top 1               # top opportunity
+
+# Photo-only content (TikTok photo-mode carousel — no video, no voiceover)
+.venv/bin/python run.py run --product FM-001 --photos
 ```
+
+### Photo mode (`--photos`)
+
+TikTok's **photo mode** is the fully faceless format: swipeable image
+carousels with baked-in text — no filming, no editing. TikTok allows **60
+shoppable photo posts/day vs 30 videos**, so carousels are a volume play.
+`--photos` swaps the video for a ready-to-upload carousel pack:
+
+- `photos/photo_01.png … photo_05.png` — 1080×1920, structured as
+  hook → benefit → benefit → proof → CTA (the format that performs per
+  industry teardowns — see `docs/research-faceless-photo-content.md`)
+- `caption.txt` with a swipe prompt + hashtags
+- `checklist.md` tuned for Photo-mode upload (order, disclosure toggle,
+  swipe-through metric to watch)
 
 ### Trending research (FastMoss)
 
@@ -112,6 +129,7 @@ run.py                  # CLI entry point (research · trending · run)
 config.yaml             # pipeline configuration
 data/sample_products.csv# demo beauty catalog (8 products)
 tests/fixtures/         # saved FastMoss page sample for offline parser tests
+docs/research-faceless-photo-content.md   # faceless/photo-format study (PH beauty)
 pipeline/
   fastmoss.py           # FastMoss trending page fetch + parse → CSV
   research.py           # load + opportunity ranking

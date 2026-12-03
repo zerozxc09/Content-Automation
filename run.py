@@ -95,20 +95,42 @@ def cmd_run(args: argparse.Namespace) -> int:
     img_paths, img_provider = generate_images(product, script, cfg, run_dir / "scenes", (w, h))
     print(f"      {len(img_paths)} images via {img_provider}")
 
-    print("[3/4] Voiceover…")
-    audio = None
-    if not args.no_tts:
-        audio = voiceover.synthesize(script, cfg, run_dir)
-    print(f"      {'voiceover.mp3 ✅' if audio else 'silent (no TTS)'}")
+    if args.photos:
+        # ── Photo mode: export a TikTok photo carousel instead of a video ──
+        from pipeline.video import compose_scene, scene_texts
 
-    print("[4/4] Assembling video…")
-    video = build_video(product, script, img_paths, cfg, run_dir, audio)
-    print(f"      {video} ({video.stat().st_size / 1_000_000:.1f} MB)")
+        print("[3/4] Composing photo slides…")
+        photo_dir = run_dir / "photos"
+        photo_dir.mkdir(exist_ok=True)
+        scenes = scene_texts(script, product)
+        imgs = list(img_paths)
+        while len(imgs) < len(scenes):
+            imgs.append(imgs[-1])
+        slides = [
+            compose_scene(img, text, role, i, cfg, photo_dir / f"photo_{i + 1:02d}.png")
+            for i, ((role, text), img) in enumerate(zip(scenes, imgs))
+        ]
+        print(f"      {len(slides)} slides · 1080x1920")
+        print("[4/4] Packaging…")
+        files = publish.build_photo_package(
+            product, script, slides, cfg, run_dir,
+            generator=script["generator"], image_provider=img_provider,
+        )
+    else:
+        print("[3/4] Voiceover…")
+        audio = None
+        if not args.no_tts:
+            audio = voiceover.synthesize(script, cfg, run_dir)
+        print(f"      {'voiceover.mp3 ✅' if audio else 'silent (no TTS)'}")
 
-    files = publish.build_package(
-        product, script, video, cfg, run_dir,
-        generator=script["generator"], image_provider=img_provider, has_audio=bool(audio),
-    )
+        print("[4/4] Assembling video…")
+        video = build_video(product, script, img_paths, cfg, run_dir, audio)
+        print(f"      {video} ({video.stat().st_size / 1_000_000:.1f} MB)")
+
+        files = publish.build_package(
+            product, script, video, cfg, run_dir,
+            generator=script["generator"], image_provider=img_provider, has_audio=bool(audio),
+        )
 
     print("\n✅ Done — your upload package:\n")
     for key, path in files.items():
@@ -143,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--top", type=int, help="use the Nth ranked product instead of id")
     p_run.add_argument("--data", help="path to CSV/JSON product export")
     p_run.add_argument("--no-tts", action="store_true", help="skip voiceover")
+    p_run.add_argument("--photos", action="store_true",
+                       help="export a TikTok photo-mode carousel instead of a video")
     p_run.set_defaults(func=cmd_run)
 
     args = parser.parse_args(argv)

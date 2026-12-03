@@ -91,7 +91,7 @@ def compose_scene(src: Path, text: str, role: str, idx: int, cfg: dict[str, Any]
     return out
 
 
-def _scene_texts(script: dict[str, Any], product: dict[str, Any]) -> list[tuple[str, str]]:
+def scene_texts(script: dict[str, Any], product: dict[str, Any]) -> list[tuple[str, str]]:
     """Return [(role, text), …] — hook, points…, cta."""
     scenes: list[tuple[str, str]] = [("hook", script["hook"])]
     for pt in script["points"]:
@@ -116,7 +116,7 @@ def build_video(
     frames_dir = outdir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
 
-    scenes = _scene_texts(script, product)
+    scenes = scene_texts(script, product)
     # generate/extend images to cover every scene
     imgs = list(image_paths)
     while len(imgs) < len(scenes):
