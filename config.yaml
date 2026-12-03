@@ -15,6 +15,12 @@ video:
 
 research:
   data_file: data/sample_products.csv
+  trending:
+    # FastMoss public top-ranking page — swap in any FastMoss ranking URL
+    url: "https://m.fastmoss.com/pages/searchListPage/index?rank=top&lang=en"
+    category: "Beauty & Personal Care"   # your niche; use "all" for everything
+    country: "US"
+    limit: 12
 
 llm:
   enabled: auto                 # auto = use OpenAI when OPENAI_API_KEY is set

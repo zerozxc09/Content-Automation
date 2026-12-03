@@ -17,7 +17,7 @@ OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 
 HOOK_TEMPLATES = [
     "Stop scrolling — this {name} is the {category} pick everyone's adding to cart",
-    "I found a {name} under ${price} that actually delivers",
+    "I found a {name} for ${price:.2f} that actually delivers",
     "POV: your {category} routine just got an upgrade — meet the {name}",
     "Three reasons the {name} is blowing up on TikTok Shop",
     "This is your sign — {name} does {benefit1_lc}",

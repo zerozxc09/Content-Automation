@@ -84,11 +84,11 @@ def score_products(products: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def format_table(products: list[dict[str, Any]]) -> str:
-    header = f"{'ID':<6}{'Product':<32}{'Price':>8}{'Sales/30d':>11}{'Growth':>8}{'Comp':>6}{'Score':>7}"
+    header = f"{'ID':<8}{'Product':<32}{'Price':>8}{'Sales/30d':>11}{'Growth':>8}{'Comp':>6}{'Score':>7}"
     lines = [header, "─" * len(header)]
     for p in products:
         lines.append(
-            f"{str(p.get('id', '')):<6}"
+            f"{str(p.get('id', '')):<8}"
             f"{str(p.get('name', ''))[:30]:<32}"
             f"${p.get('price', 0):>7.2f}"
             f"{int(p.get('sales_30d') or 0):>11,}"

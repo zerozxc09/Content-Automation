@@ -13,8 +13,10 @@ Happy to be here — let's build something great!
 A Python pipeline that turns **product research data → ready-to-post TikTok Shop videos** (vertical 9:16, captions, hashtags, upload checklist). Built for the **beauty/niche** account workflow — posting is **manual by design**: the pipeline hands you a complete upload package.
 
 ```
-research (CSV/JSON) ──► rank by opportunity ──► script (hook · 3 points · CTA)
-        ──► scene images ──► optional voiceover ──► video.mp4 ──► upload package
+FastMoss trending ─┐
+                   ├─► rank by opportunity ──► script (hook · 3 points · CTA)
+own CSV/JSON export ┘        ──► scene images ──► optional voiceover
+                                    ──► video.mp4 ──► upload package
 ```
 
 ### Quickstart
@@ -23,14 +25,44 @@ research (CSV/JSON) ──► rank by opportunity ──► script (hook · 3 po
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 1. See what's worth posting
-.venv/bin/python run.py research
+# 1. Pull what's trending in your niche (FastMoss top ranking → CSV)
+.venv/bin/python run.py trending
 
-# 2. Build a video package for a product
+# 2. See what's worth posting
+.venv/bin/python run.py research
+.venv/bin/python run.py research --data data/fastmoss_products.csv
+
+# 3. Build a video package for a product
 .venv/bin/python run.py run --product P003        # by id
+.venv/bin/python run.py run --data data/fastmoss_products.csv --product FM-001
 .venv/bin/python run.py run --top 1               # top opportunity
-.venv/bin/python run.py run --product P005 --no-tts   # skip voiceover
 ```
+
+### Trending research (FastMoss)
+
+`run.py trending` fetches the [FastMoss top-ranking page](https://m.fastmoss.com/pages/searchListPage/index?rank=top&lang=en),
+filters it to **your niche** (default: Beauty & Personal Care · US — set in
+`config.yaml` → `research.trending`), and writes `data/fastmoss_products.csv`
+in the pipeline's product schema:
+
+```bash
+.venv/bin/python run.py trending                          # niche defaults from config
+.venv/bin/python run.py trending --category all           # everything
+.venv/bin/python run.py trending --country GB --limit 20
+.venv/bin/python run.py trending --dump output/page.html  # debug: save raw HTML
+.venv/bin/python run.py trending --from-file page.html    # parse a saved copy
+```
+
+Notes:
+- Fields mapped from the page: title, price, category, shop, creators, total
+  orders, 7-day orders. `sales_30d` is estimated as 7-day × 4.3, so opportunity
+  scores are **volume-driven** until you connect the
+  [FastMoss official API](https://developers.fastmoss.com) (growth/commission
+  signals live there).
+- The generated CSV is gitignored (FastMoss data shouldn't be publicly
+  redistributed).
+- If parsing ever returns 0 products, the page layout likely changed — run with
+  `--dump` and share the file.
 
 Output lands in `output/<timestamp>_<id>/`:
 
@@ -76,10 +108,12 @@ Everything lives in `config.yaml`: brand name & voice, video timing/size, LLM mo
 ### Repo layout
 
 ```
-run.py                  # CLI entry point
+run.py                  # CLI entry point (research · trending · run)
 config.yaml             # pipeline configuration
 data/sample_products.csv# demo beauty catalog (8 products)
+tests/fixtures/         # saved FastMoss page sample for offline parser tests
 pipeline/
+  fastmoss.py           # FastMoss trending page fetch + parse → CSV
   research.py           # load + opportunity ranking
   scripts.py            # hook/points/CTA/caption (LLM or templates)
   images.py             # scene images (OpenAI or Pillow cards)

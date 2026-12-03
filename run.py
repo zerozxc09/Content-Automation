@@ -31,6 +31,43 @@ def cmd_research(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_trending(args: argparse.Namespace) -> int:
+    from pipeline import fastmoss
+
+    cfg = cfgmod.load_config()
+    tcfg = cfg.get("research", {}).get("trending", {})
+
+    url = args.url or tcfg.get("url") or fastmoss.DEFAULT_URL
+    category = args.category if args.category is not None else tcfg.get("category")
+    country = args.country if args.country is not None else tcfg.get("country")
+    limit = args.limit or int(tcfg.get("limit", 12))
+    out = Path(args.out) if args.out else cfgmod.resolve("data/fastmoss_products.csv")
+
+    src = Path(args.from_file) if args.from_file else None
+    print(f"\n🔎 Fetching trending products — {src or url}")
+    products = fastmoss.fetch_trending(url=url, from_file=src, dump=args.dump)
+    print(f"    parsed {len(products)} products")
+
+    products = fastmoss.filter_products(products, category=category, country=country)
+    if not products:
+        print(f"    no products matched category={category!r} country={country!r}")
+        return 1
+    products = products[:limit]
+    for i, p in enumerate(products, 1):
+        p["id"] = f"FM-{i:03d}"
+
+    fastmoss.write_csv(out, products)
+    ranked = research.score_products(products)
+
+    print(f"\n📈 Trending in {category or 'all categories'}"
+          f"{f' · {country}' if country and country.lower() != 'all' else ''}\n")
+    print(research.format_table(ranked))
+    print(f"\n    saved {len(products)} products → {out}")
+    print("    (scores are volume-driven: 7-day orders — growth/commission need the paid API)\n")
+    print(f"Next: .venv/bin/python run.py run --data {out} --product {ranked[0]['id']}\n")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = cfgmod.load_config()
     data = Path(args.data) if args.data else cfgmod.resolve(cfg["research"]["data_file"])
@@ -90,6 +127,16 @@ def main(argv: list[str] | None = None) -> int:
     p_res.add_argument("--data", help="path to CSV/JSON product export")
     p_res.add_argument("--top", type=int, default=15, help="show top N (default 15)")
     p_res.set_defaults(func=cmd_research)
+
+    p_tr = sub.add_parser("trending", help="pull trending products from FastMoss for your niche")
+    p_tr.add_argument("--url", help="FastMoss ranking URL (default: config research.trending.url)")
+    p_tr.add_argument("--category", help='niche filter, e.g. "Beauty & Personal Care" (default: config)')
+    p_tr.add_argument("--country", help="country code filter, e.g. US (default: config)")
+    p_tr.add_argument("--limit", type=int, help="max products to keep (default: config, 12)")
+    p_tr.add_argument("--out", help="output CSV path (default data/fastmoss_products.csv)")
+    p_tr.add_argument("--from-file", help="parse a saved page copy instead of fetching")
+    p_tr.add_argument("--dump", help="save the raw fetched HTML to this path (debugging)")
+    p_tr.set_defaults(func=cmd_trending)
 
     p_run = sub.add_parser("run", help="build a video package for one product")
     p_run.add_argument("--product", help="product id, e.g. P003")
