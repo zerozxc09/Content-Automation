@@ -1,0 +1,14 @@
+# Env / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Pipeline output (generated videos, frames, manifests)
+output/
+
+# OS noise
+.DS_Store

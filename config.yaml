@@ -1,0 +1,38 @@
+# ── Content-Automation pipeline config ──────────────────────────────
+
+brand:
+  name: "Glow Finds"            # shown in captions / future watermarks
+  voice: "friendly, quick-paced, benefit-first, no hype, no fake claims"
+
+video:
+  width: 1080                   # TikTok vertical
+  height: 1920
+  fps: 24
+  hook_seconds: 3.0
+  scene_seconds: 3.5
+  cta_seconds: 3.0
+  zoom: 0.06                    # slow zoom-in per scene (0 = static)
+
+research:
+  data_file: data/sample_products.csv
+
+llm:
+  enabled: auto                 # auto = use OpenAI when OPENAI_API_KEY is set
+  model: gpt-4o-mini
+
+images:
+  provider: auto                # auto = OpenAI when key set, else Pillow cards
+  count: 5                      # hook + 3 points + cta
+
+voiceover:
+  enabled: auto                 # auto = use edge-tts when installed + internet
+  voice: en-US-AriaNeural
+
+hashtags:
+  base:
+    - tiktokshop
+    - beautyfinds
+    - tiktokmademebuyit
+    - skincare
+    - makeuphacks
+  count: 8

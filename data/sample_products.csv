@@ -1,0 +1,9 @@
+id,name,category,price,commission_pct,sales_30d,growth_pct,competition,supplier,benefit1,benefit2,benefit3
+P001,Ice Roller Face Sculptor,skincare,12.99,20,18400,64,4,GlowWorks,Reduces morning puffiness instantly,Cooling metal head stays chilled,Compact enough for travel
+P002,Niacinamide 10% Serum,skincare,9.99,25,24100,48,6,DermLab,Visibly minimizes pores,Balances oil without drying,Fades dark spots over time
+P003,Heatless Curling Set,haircare,14.50,22,31200,72,5,SilkAndCo,Sleep on it wake up with curls,No heat no damage,Works on all hair lengths
+P004,Lip Sleeping Mask Duo,lips,11.00,18,15600,35,7,SoftSeal,Overnight repair for chapped lips,Non-sticky glossy finish,Two flavors per pack
+P005,Star Pimple Patches,skincare,6.99,30,42800,88,8,PatchPop,Absorbs gunk overnight,Almost invisible under makeup,Hydrocolloid that actually sticks
+P006,Scalp Massager Shampoo Brush,haircare,7.49,25,19700,41,3,RootRitual,Deep cleans buildup at the roots,Stimulates blood flow,Anti-slip grip for showers
+P007,LED Face Mask Device,skincare,39.99,15,8900,55,5,LumiSkin,Seven colors for different skin goals,Ten-minute auto sessions,Salon-level results at home
+P008,Brow Lamination Kit,brows,16.00,20,12300,59,4,ArchStudio,Salon brows in fifteen minutes,Lasts up to six weeks,Works on stubborn brows
