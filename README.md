@@ -55,31 +55,33 @@ shoppable photo posts/day vs 30 videos**, so carousels are a volume play.
 - `checklist.md` tuned for Photo-mode upload (order, disclosure toggle,
   swipe-through metric to watch)
 
-### Trending research (FastMoss)
+### Trending research (FindNiche + FastMoss)
 
-`run.py trending` fetches the [FastMoss top-ranking page](https://m.fastmoss.com/pages/searchListPage/index?rank=top&lang=en),
-filters it to **your niche** (default: Beauty & Personal Care · US — set in
-`config.yaml` → `research.trending`), and writes `data/fastmoss_products.csv`
-in the pipeline's product schema:
+`run.py trending` pulls a free public ranking page for **your niche in your
+country** and writes a pipeline-ready CSV.
+
+**Default source: [FindNiche](https://findniche.com/tiktok)** — free, no
+login, 15+ countries including the Philippines, peso prices, updated regularly.
+Beauty PH page: `findniche.com/tiktok/trending-beauty-and-personal-care-products-ph`
+(there's also a `top-sellers-…-ph` shop ranking).
 
 ```bash
-.venv/bin/python run.py trending                          # niche defaults from config
-.venv/bin/python run.py trending --category all           # everything
-.venv/bin/python run.py trending --country GB --limit 20
+.venv/bin/python run.py trending                          # FindNiche · Beauty & Personal Care · PH
+.venv/bin/python run.py trending --country ID --limit 20  # same niche, other country
+.venv/bin/python run.py trending --category "Home Supplies"
+.venv/bin/python run.py trending --source fastmoss --country US   # FastMoss page instead
 .venv/bin/python run.py trending --dump output/page.html  # debug: save raw HTML
 .venv/bin/python run.py trending --from-file page.html    # parse a saved copy
 ```
 
 Notes:
-- Fields mapped from the page: title, price, category, shop, creators, total
-  orders, 7-day orders. `sales_30d` is estimated as 7-day × 4.3, so opportunity
-  scores are **volume-driven** until you connect the
-  [FastMoss official API](https://developers.fastmoss.com) (growth/commission
-  signals live there).
-- The generated CSV is gitignored (FastMoss data shouldn't be publicly
+- Mapped fields: title, price, 7-day orders, total sales, GMV. `sales_30d` is
+  estimated as 7-day × 4.3, so scores are **volume-driven** (growth/commission
+  live behind paid tools — connect the FastMoss/Kalodata API if you subscribe).
+- Generated CSVs are gitignored (third-party data shouldn't be publicly
   redistributed).
-- If parsing ever returns 0 products, the page layout likely changed — run with
-  `--dump` and share the file.
+- If parsing returns 0 products, the layout likely changed — run with `--dump`
+  and share the file.
 
 Output lands in `output/<timestamp>_<id>/`:
 

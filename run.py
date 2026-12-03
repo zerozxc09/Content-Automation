@@ -32,31 +32,55 @@ def cmd_research(args: argparse.Namespace) -> int:
 
 
 def cmd_trending(args: argparse.Namespace) -> int:
-    from pipeline import fastmoss
+    from pipeline.fastmoss import write_csv
 
     cfg = cfgmod.load_config()
     tcfg = cfg.get("research", {}).get("trending", {})
 
-    url = args.url or tcfg.get("url") or fastmoss.DEFAULT_URL
+    source = (args.source or tcfg.get("source", "findniche")).lower()
     category = args.category if args.category is not None else tcfg.get("category")
     country = args.country if args.country is not None else tcfg.get("country")
     limit = args.limit or int(tcfg.get("limit", 12))
-    out = Path(args.out) if args.out else cfgmod.resolve("data/fastmoss_products.csv")
-
     src = Path(args.from_file) if args.from_file else None
-    print(f"\n🔎 Fetching trending products — {src or url}")
-    products = fastmoss.fetch_trending(url=url, from_file=src, dump=args.dump)
-    print(f"    parsed {len(products)} products")
 
-    products = fastmoss.filter_products(products, category=category, country=country)
+    if source == "findniche":
+        from pipeline import findniche
+
+        if not category or str(category).lower() == "all" or not country:
+            print("    findniche needs both --category and --country "
+                  "(per-country category pages), e.g. "
+                  '--category "Beauty & Personal Care" --country PH')
+            return 1
+        url = args.url or findniche.build_url(str(category), str(country))
+        default_out = "data/findniche_products.csv"
+        print(f"\n🔎 FindNiche trending — {src or url}")
+        products = findniche.fetch_trending(
+            url, from_file=src, dump=args.dump,
+            category=str(category), country=str(country),
+        )
+        print(f"    parsed {len(products)} products")
+    else:
+        from pipeline import fastmoss
+
+        url = args.url or tcfg.get("url") or fastmoss.DEFAULT_URL
+        default_out = "data/fastmoss_products.csv"
+        print(f"\n🔎 FastMoss trending — {src or url}")
+        products = fastmoss.fetch_trending(url=url, from_file=src, dump=args.dump)
+        print(f"    parsed {len(products)} products")
+        products = fastmoss.filter_products(products, category=category, country=country)
+
+    out = Path(args.out) if args.out else cfgmod.resolve(default_out)
     if not products:
-        print(f"    no products matched category={category!r} country={country!r}")
+        hint = ""
+        if source != "findniche":
+            hint = " (for the FastMoss US ranking page try --country US)"
+        print(f"    no products matched category={category!r} country={country!r}{hint}")
         return 1
     products = products[:limit]
-    for i, p in enumerate(products, 1):
-        p["id"] = f"FM-{i:03d}"
+    for i, p in enumerate(products, 1):  # keep ids sequential after the limit cut
+        p["id"] = f"{'FN' if source == 'findniche' else 'FM'}-{i:03d}"
 
-    fastmoss.write_csv(out, products)
+    write_csv(out, products)
     ranked = research.score_products(products)
 
     print(f"\n📈 Trending in {category or 'all categories'}"
@@ -150,8 +174,10 @@ def main(argv: list[str] | None = None) -> int:
     p_res.add_argument("--top", type=int, default=15, help="show top N (default 15)")
     p_res.set_defaults(func=cmd_research)
 
-    p_tr = sub.add_parser("trending", help="pull trending products from FastMoss for your niche")
-    p_tr.add_argument("--url", help="FastMoss ranking URL (default: config research.trending.url)")
+    p_tr = sub.add_parser("trending", help="pull trending products for your niche (FindNiche/FastMoss)")
+    p_tr.add_argument("--source", choices=["findniche", "fastmoss"],
+                      help="data source (default: config research.trending.source)")
+    p_tr.add_argument("--url", help="override the ranking URL")
     p_tr.add_argument("--category", help='niche filter, e.g. "Beauty & Personal Care" (default: config)')
     p_tr.add_argument("--country", help="country code filter, e.g. US (default: config)")
     p_tr.add_argument("--limit", type=int, help="max products to keep (default: config, 12)")

@@ -16,11 +16,14 @@ video:
 research:
   data_file: data/sample_products.csv
   trending:
-    # FastMoss public top-ranking page — swap in any FastMoss ranking URL
-    url: "https://m.fastmoss.com/pages/searchListPage/index?rank=top&lang=en"
-    category: "Beauty & Personal Care"   # your niche; use "all" for everything
-    country: "US"
+    # findniche = free, no login, PH +15 countries, peso prices (recommended)
+    # fastmoss  = the original FastMoss ranking page (US data, pass --country US)
+    source: "findniche"
+    category: "Beauty & Personal Care"   # your niche
+    country: "PH"                        # findniche: PH/US/ID/TH/… · fastmoss: US
     limit: 12
+    # FastMoss URL (used when --source fastmoss)
+    url: "https://m.fastmoss.com/pages/searchListPage/index?rank=top&lang=en"
 
 llm:
   enabled: auto                 # auto = use OpenAI when OPENAI_API_KEY is set

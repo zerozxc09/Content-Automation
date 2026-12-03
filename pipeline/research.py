@@ -87,10 +87,11 @@ def format_table(products: list[dict[str, Any]]) -> str:
     header = f"{'ID':<8}{'Product':<32}{'Price':>8}{'Sales/30d':>11}{'Growth':>8}{'Comp':>6}{'Score':>7}"
     lines = [header, "─" * len(header)]
     for p in products:
+        cur = p.get("currency") or "$"
         lines.append(
             f"{str(p.get('id', '')):<8}"
             f"{str(p.get('name', ''))[:30]:<32}"
-            f"${p.get('price', 0):>7.2f}"
+            f"{cur}{p.get('price', 0):>7.2f}"
             f"{int(p.get('sales_30d') or 0):>11,}"
             f"{int(p.get('growth_pct') or 0):>6}%"
             f"{int(p.get('competition') or 0):>6}"

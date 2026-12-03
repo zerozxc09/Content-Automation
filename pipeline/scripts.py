@@ -17,7 +17,7 @@ OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 
 HOOK_TEMPLATES = [
     "Stop scrolling — this {name} is the {category} pick everyone's adding to cart",
-    "I found a {name} for ${price:.2f} that actually delivers",
+    "I found a {name} for {price} that actually delivers",
     "POV: your {category} routine just got an upgrade — meet the {name}",
     "Three reasons the {name} is blowing up on TikTok Shop",
     "This is your sign — {name} does {benefit1_lc}",
@@ -97,18 +97,20 @@ def _template_script(product: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     name = str(product.get("name", "this product"))
     category = str(product.get("category", "beauty"))
     price = product.get("price", 0)
+    cur = str(product.get("currency") or "$")
+    price_str = f"{cur}{float(price):.2f}"
     b1 = str(product.get("benefit1", "better results"))
     b2 = str(product.get("benefit2", "easy to use"))
     b3 = str(product.get("benefit3", "great value"))
 
     hook = random.choice(HOOK_TEMPLATES).format(
-        name=name, category=category, price=price, benefit1_lc=b1[0].lower() + b1[1:]
+        name=name, category=category, price=price_str, benefit1_lc=b1[0].lower() + b1[1:]
     )
     prefix = random.choice(POINT_PREFIXES)
     mid = prefix + (b2[0].lower() + b2[1:] if prefix else b2)
     points = [b1, mid, b3]
     cta = random.choice(CTA_TEMPLATES)
-    caption = f"{name} — {b1.lower()}. It's ${price:.2f} in the TikTok Shop 👇"
+    caption = f"{name} — {b1.lower()}. It's {price_str} in the TikTok Shop 👇"
     return {"hook": hook, "points": points, "cta": cta, "caption": caption}
 
 

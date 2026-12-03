@@ -61,7 +61,8 @@ _URL_RE = re.compile(r"https?://\S+")
 CSV_FIELDS = [
     "id", "name", "category", "price", "commission_pct", "sales_30d",
     "growth_pct", "competition", "supplier", "benefit1", "benefit2", "benefit3",
-    "sales_7d", "creators", "total_orders", "country", "source",
+    "sales_7d", "creators", "total_orders", "total_sales", "gmv", "currency",
+    "country", "source",
 ]
 
 
