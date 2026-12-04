@@ -124,6 +124,34 @@ Everything lives in `config.yaml`: brand name & voice, video timing/size, LLM mo
 - Commission/income results depend on products, niche, and content quality — the pipeline automates production, not guarantees.
 - Products get attached to the video manually via TikTok's basket during upload (per-video affiliate link).
 
+### AI video via Google Flow (optional)
+
+[`flow-mcp`](https://github.com/GTAI-1/flow-mcp) is a local server that drives
+**flow.google.com** in its own Chrome window and spends **your Google account's
+Flow credits** (50/day free; more on a paid plan). This repo ships a tested
+client for its HTTP API, so your pipeline can generate real AI video clips:
+
+```bash
+# one-time setup, ON YOUR MACHINE (Mac/Windows, needs a display + Chrome):
+git clone https://github.com/GTAI-1/flow-mcp && cd flow-mcp
+npm install && npm run build && npm run login   # sign into Google once
+
+# then, from this repo (keep flow-mcp's Chrome window open):
+python run.py flow --status                      # plan + credit balance
+python run.py flow --prompt "Glass serum bottle on pastel pedestal, slow orbit, studio light" \
+    --duration 5 --aspect 9:16 --resolution 360p
+```
+
+- Clips land in `~/flow-mcp-out/<project>/scene-NN.mp4`
+- Specs live in `config.yaml` → `flow:` (duration, 9:16, 360p, credit cap)
+- **Credit costs** (Omni 1.2 Flash): 720p = 3/sec up to 10 s, 6/sec after;
+  360p = one third. `max_credits` hard-caps each scene — Flow's quote above it
+  skips the job instead of spending.
+- `tests/test_flow_client.py` verifies the client end-to-end against a mock
+  flow-mcp server (health → status → generate → wait → files, auth, errors).
+- Note: the server drives a real Chrome with your login, so it runs on **your
+  machine**, not inside cloud sandboxes.
+
 ### Repo layout
 
 ```

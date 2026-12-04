@@ -37,6 +37,19 @@ voiceover:
   enabled: auto                 # auto = use edge-tts when installed + internet
   voice: en-US-AriaNeural
 
+# Google Flow via local flow-mcp (github.com/GTAI-1/flow-mcp).
+# The server runs on YOUR machine (Chrome signed into flow.google.com) and
+# spends your Google account's Flow credits — 50/day free, more on paid plans.
+# Setup: clone flow-mcp → npm install && npm run build && npm run login →
+# keep its Chrome window open, then: python run.py flow --status
+flow:
+  url: "http://127.0.0.1:8787"
+  project: "GlowFinds"
+  duration: 5                 # seconds (3–15 for Omni 1.2 Flash)
+  aspect_ratio: "9:16"        # TikTok vertical
+  resolution: "360p"          # 360p = 1/3 the credit cost of 720p
+  max_credits: 15             # hard cap per scene; skipped if Flow quotes more
+
 hashtags:
   base:
     - tiktokshop

@@ -92,6 +92,59 @@ def cmd_trending(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_flow(args: argparse.Namespace) -> int:
+    """Generate an AI video clip with Google Flow via a local flow-mcp server."""
+    from pipeline.flow import FlowClient, FlowError
+
+    cfg = cfgmod.load_config()
+    fcfg = cfg.get("flow", {})
+
+    client = FlowClient(url=args.url or fcfg.get("url"))
+    try:
+        if args.status:
+            st = client.status()
+            flow_info = st.get("flow") or {}
+            print("\n🌊 Flow session")
+            print(f"   plan    : {flow_info.get('plan', '?')}")
+            print(f"   credits : {flow_info.get('credits', '?')}")
+            jobs = st.get("jobs") or []
+            print(f"   jobs    : {len(jobs)} in queue")
+            print(f"   outputs : {st.get('output_root', '?')}\n")
+            return 0
+
+        if not args.prompt:
+            print("   --prompt is required (or use --status)")
+            return 1
+
+        project = args.project or fcfg.get("project", "GlowFinds")
+        print(f"\n🌊 Google Flow — generating clip for project '{project}'")
+        print(f"   prompt : {args.prompt[:100]}{'…' if len(args.prompt) > 100 else ''}")
+        print(f"   specs  : {args.duration}s · {args.aspect} · {args.resolution} "
+              f"· cap {args.max_credits} credits")
+
+        res = client.generate_video(
+            prompt=args.prompt,
+            project=project,
+            duration=args.duration,
+            aspect_ratio=args.aspect,
+            resolution=args.resolution,
+            max_credits=args.max_credits,
+            model=args.model,
+            wait=not args.no_wait,
+        )
+        if res["files"]:
+            print("\n✅ Clip(s) ready:")
+            for f in res["files"]:
+                print(f"   {f}")
+        else:
+            print(f"\n⏳ Jobs queued — output dir: {res.get('output_dir')}")
+            print("   Re-check with: python run.py flow --status (or add --wait next time)")
+        return 0
+    except FlowError as exc:
+        print(f"\n❌ {exc}")
+        return 1
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = cfgmod.load_config()
     data = Path(args.data) if args.data else cfgmod.resolve(cfg["research"]["data_file"])
@@ -173,6 +226,25 @@ def main(argv: list[str] | None = None) -> int:
     p_res.add_argument("--data", help="path to CSV/JSON product export")
     p_res.add_argument("--top", type=int, default=15, help="show top N (default 15)")
     p_res.set_defaults(func=cmd_research)
+
+    p_flow = sub.add_parser(
+        "flow",
+        help="generate an AI video clip with Google Flow via local flow-mcp (your credits)",
+    )
+    p_flow.add_argument("--prompt", help="what the clip should show (English)")
+    p_flow.add_argument("--status", action="store_true", help="show Flow session, plan & credits")
+    p_flow.add_argument("--project", help="output folder name (default: config flow.project)")
+    p_flow.add_argument("--duration", type=int, default=None, help="seconds, 3–15 (default: config)")
+    p_flow.add_argument("--aspect", default=None, choices=["9:16", "16:9"],
+                        help="9:16 for TikTok (default: config)")
+    p_flow.add_argument("--resolution", default=None, choices=["360p", "720p"],
+                        help="360p costs 1/3 the credits (default: config)")
+    p_flow.add_argument("--max-credits", type=int, default=None,
+                        help="safety cap — scene skipped if Flow quotes more (default: config)")
+    p_flow.add_argument("--model", help="e.g. 'Omni 1.2 Flash' (Flow's default video model)")
+    p_flow.add_argument("--url", help="flow-mcp server URL (default config/env)")
+    p_flow.add_argument("--no-wait", action="store_true", help="queue and return immediately")
+    p_flow.set_defaults(func=cmd_flow)
 
     p_tr = sub.add_parser("trending", help="pull trending products for your niche (FindNiche/FastMoss)")
     p_tr.add_argument("--source", choices=["findniche", "fastmoss"],
