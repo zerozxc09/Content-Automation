@@ -92,12 +92,90 @@ def cmd_trending(args: argparse.Namespace) -> int:
     return 0
 
 
+def flow_doctor(url) -> int:
+    """Check every link of the chain: server → token → Chrome → CDP → Google egress."""
+    import os
+    import shutil
+    import socket
+    from urllib.parse import urlparse
+    from urllib.request import urlopen
+
+    url = url or "http://127.0.0.1:8787"
+    ok_all = True
+
+    def check(label, ok, detail=""):
+        nonlocal ok_all
+        mark = "✅" if ok else "❌"
+        if not ok:
+            ok_all = False
+        print(f"  {mark} {label}" + (f" — {detail}" if detail else ""))
+
+    print(f"\n🩺 flow-mcp doctor  ({url})\n")
+
+    # 1. server
+    try:
+        with urlopen(url + "/api/health", timeout=3) as r:
+            check("flow-mcp server", r.status == 200, "reachable")
+    except Exception as exc:
+        check("flow-mcp server", False, f"{exc} — start it: cd flow-mcp && npm start")
+
+    # 2. token
+    token_file = os.path.expanduser(os.environ.get("FLOW_MCP_HOME", "~/.flow-mcp") + "/token") \
+        if os.environ.get("FLOW_MCP_HOME") else os.path.expanduser("~/.flow-mcp/token")
+    has_token = os.path.isfile(token_file) and os.path.getsize(token_file) > 0
+    check("auth token", has_token, token_file if has_token else f"missing {token_file} — npm run login")
+
+    # 3. chrome
+    chrome = os.environ.get("FLOW_MCP_CHROME") or shutil.which("google-chrome") \
+        or shutil.which("chromium") or shutil.which("chromium-browser")
+    if chrome and os.path.isfile(chrome):
+        check("Chrome binary", True, chrome)
+    else:
+        check("Chrome binary", False,
+              "install Chrome or set FLOW_MCP_CHROME (e.g. a Chromium executable)")
+
+    # 4. CDP port
+    cdp_port = int(os.environ.get("FLOW_MCP_CDP_PORT", "9333"))
+    try:
+        with socket.create_connection(("127.0.0.1", cdp_port), timeout=2):
+            check(f"CDP port :{cdp_port}", True, "Chrome debug endpoint up")
+    except OSError:
+        check(f"CDP port :{cdp_port}", False, "not up yet (flow-mcp launches Chrome on demand)")
+
+    # 5. Google egress — the make-or-break check (TCP may pass while TLS is cut)
+    host = "flow.google.com"
+    try:
+        import ssl
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+        raw = socket.socket(infos[0][0], infos[0][1], infos[0][2])
+        raw.settimeout(5)
+        raw.connect(infos[0][4])
+        try:
+            tls = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            tls.close()
+            check(f"egress {host}:443", True, "TLS handshake ok")
+        finally:
+            raw.close()
+    except Exception as exc:
+        check(f"egress {host}:443", False,
+              f"{type(exc).__name__} — generation needs a TLS path to Google "
+              "(works on your machine; locked-down sandboxes cut it after TCP)")
+
+    print("\n" + ("🎉 All checks passed — `python run.py flow --prompt ...` is ready."
+                  if ok_all else
+                  "⚠️  Fix the ❌ items above, then re-run: python run.py flow --doctor\n"))
+    return 0 if ok_all else 1
+
+
 def cmd_flow(args: argparse.Namespace) -> int:
     """Generate an AI video clip with Google Flow via a local flow-mcp server."""
     from pipeline.flow import FlowClient, FlowError
 
     cfg = cfgmod.load_config()
     fcfg = cfg.get("flow", {})
+
+    if args.doctor:
+        return flow_doctor(args.url or fcfg.get("url"))
 
     client = FlowClient(url=args.url or fcfg.get("url"))
     try:
@@ -233,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_flow.add_argument("--prompt", help="what the clip should show (English)")
     p_flow.add_argument("--status", action="store_true", help="show Flow session, plan & credits")
+    p_flow.add_argument("--doctor", action="store_true",
+                        help="check server, token, Chrome, CDP & Google egress")
     p_flow.add_argument("--project", help="output folder name (default: config flow.project)")
     p_flow.add_argument("--duration", type=int, default=None, help="seconds, 3–15 (default: config)")
     p_flow.add_argument("--aspect", default=None, choices=["9:16", "16:9"],

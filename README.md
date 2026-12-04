@@ -137,6 +137,7 @@ git clone https://github.com/GTAI-1/flow-mcp && cd flow-mcp
 npm install && npm run build && npm run login   # sign into Google once
 
 # then, from this repo (keep flow-mcp's Chrome window open):
+python run.py flow --doctor                      # verify the whole chain
 python run.py flow --status                      # plan + credit balance
 python run.py flow --prompt "Glass serum bottle on pastel pedestal, slow orbit, studio light" \
     --duration 5 --aspect 9:16 --resolution 360p
@@ -150,7 +151,9 @@ python run.py flow --prompt "Glass serum bottle on pastel pedestal, slow orbit, 
 - `tests/test_flow_client.py` verifies the client end-to-end against a mock
   flow-mcp server (health → status → generate → wait → files, auth, errors).
 - Note: the server drives a real Chrome with your login, so it runs on **your
-  machine**, not inside cloud sandboxes.
+  machine**, not inside cloud sandboxes. `flow --doctor` checks every link
+  (server → token → Chrome → CDP → Google TLS egress) and points at the broken
+  one.
 
 ### Repo layout
 
