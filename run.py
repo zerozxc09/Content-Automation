@@ -223,6 +223,108 @@ def cmd_flow(args: argparse.Namespace) -> int:
         return 1
 
 
+def _dl_link(path: Path) -> str | None:
+    """Direct download URL via the sandbox file server, when running in e2b."""
+    import os
+
+    sandbox = os.environ.get("E2B_SANDBOX_ID")
+    if not sandbox:
+        return None
+    try:
+        rel = path.resolve().relative_to(cfgmod.resolve("output").resolve())
+    except ValueError:
+        return None
+    return f"https://8080-{sandbox}.e2b.app/{rel.as_posix()}"
+
+
+def cmd_flow_video(args: argparse.Namespace) -> int:
+    """TikTok affiliate workflow: product → script/caption → Google Flow clip → package."""
+    import shutil
+
+    from pipeline.flow import FlowClient, FlowError
+
+    cfg = cfgmod.load_config()
+    fcfg = cfg.get("flow", {})
+
+    # 1. product selection (same loaders as `run` / `trending`)
+    data = Path(args.data) if args.data else cfgmod.resolve(cfg["research"]["data_file"])
+    products = research.score_products(research.load_products(data))
+    if args.product:
+        product = research.get_product(products, args.product)
+    elif args.top and args.top > 1:
+        product = products[args.top - 1]
+    else:
+        product = products[0]
+    print(f"\n🧵 TikTok affiliate workflow — {product['name']} (score {product.get('opportunity', '?')})")
+
+    # 2. script + caption + hashtags
+    print("[1/4] Script…")
+    script = scripts.generate_script(product, cfg)
+    print(f"      hook: {script['hook']}")
+
+    # 3. Flow scene prompt
+    prompt = scripts.flow_scene_prompt(product, script, extra=args.extra or "")
+    print("[2/4] Flow prompt built "
+          f"({fcfg.get('aspect_ratio', '9:16')} · {args.duration or fcfg.get('duration', 5)}s · "
+          f"cap {args.max_credits or fcfg.get('max_credits', 15)} credits)")
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_dir = cfgmod.resolve("output") / f"flow_{stamp}_{product['id']}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    # 4. generate with Google Flow (your credits) — package is written either way
+    print("[3/4] Google Flow generation…")
+    video: Path | None = None
+    flow_error: str | None = None
+    try:
+        client = FlowClient(url=args.url or fcfg.get("url"))
+        res = client.generate_video(
+            prompt=prompt,
+            project=args.project or fcfg.get("project", "GlowFinds"),
+            duration=int(args.duration or fcfg.get("duration", 5)),
+            aspect_ratio=args.aspect or fcfg.get("aspect_ratio", "9:16"),
+            resolution=args.resolution or fcfg.get("resolution", "360p"),
+            max_credits=int(args.max_credits or fcfg.get("max_credits", 15)),
+            model=args.model,
+            wait=not args.no_wait,
+        )
+        outs = res.get("files") or []
+        if outs:
+            if len(outs) == 1:
+                video = run_dir / "video.mp4"
+            else:
+                (run_dir / "clips").mkdir(exist_ok=True)
+                video = run_dir / "clips" / Path(outs[0]).name
+            shutil.copy2(outs[0], video)
+            print(f"      ✅ {video.name} ({video.stat().st_size / 1_000_000:.1f} MB)")
+        else:
+            flow_error = f"jobs queued, output dir: {res.get('output_dir')} (re-run with --wait)"
+            print(f"      ⏳ {flow_error}")
+    except FlowError as exc:
+        flow_error = str(exc)
+        print(f"      ⚠️  {flow_error}")
+
+    # 5. package (caption/hashtags/prompt/checklist always; video when available)
+    print("[4/4] Packaging…")
+    files = publish.build_flow_package(
+        product, script, prompt, cfg, run_dir,
+        generator=script["generator"], video_path=video, flow_error=flow_error,
+    )
+
+    print("\n✅ Workflow package:\n")
+    for key, path in files.items():
+        link = _dl_link(path)
+        print(f"   {key:<10} {path}" + (f"\n              ↓ {link}" if link else ""))
+    print("\n caption.txt preview:\n")
+    print("   " + files["caption"].read_text(encoding="utf-8").strip().replace("\n", "\n   "))
+    if flow_error:
+        print("\n⚠️  Video not generated here — see pending.md. "
+              "Everything else is ready to post.\n")
+        return 1
+    print("\nFollow checklist.md to post manually. 🚀\n")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = cfgmod.load_config()
     data = Path(args.data) if args.data else cfgmod.resolve(cfg["research"]["data_file"])
@@ -325,6 +427,24 @@ def main(argv: list[str] | None = None) -> int:
     p_flow.add_argument("--url", help="flow-mcp server URL (default config/env)")
     p_flow.add_argument("--no-wait", action="store_true", help="queue and return immediately")
     p_flow.set_defaults(func=cmd_flow)
+
+    p_fv = sub.add_parser(
+        "flow-video",
+        help="TikTok affiliate workflow: product → script → Google Flow clip → upload package",
+    )
+    p_fv.add_argument("--data", help="path to CSV/JSON product export")
+    p_fv.add_argument("--product", help="product id (default: top-ranked)")
+    p_fv.add_argument("--top", type=int, default=1, help="rank position when no --product (default 1)")
+    p_fv.add_argument("--extra", help="extra visual direction appended to the Flow prompt")
+    p_fv.add_argument("--duration", type=int, help="seconds 3–15 (default: config)")
+    p_fv.add_argument("--aspect", choices=["9:16", "16:9"], help="default: config (9:16)")
+    p_fv.add_argument("--resolution", choices=["360p", "720p"], help="default: config (360p)")
+    p_fv.add_argument("--max-credits", type=int, help="per-scene credit cap (default: config)")
+    p_fv.add_argument("--model", help="Flow video model override")
+    p_fv.add_argument("--project", help="Flow output folder (default: config)")
+    p_fv.add_argument("--url", help="flow-mcp server URL (default config/env)")
+    p_fv.add_argument("--no-wait", action="store_true", help="queue and return immediately")
+    p_fv.set_defaults(func=cmd_flow_video)
 
     p_tr = sub.add_parser("trending", help="pull trending products for your niche (FindNiche/FastMoss)")
     p_tr.add_argument("--source", choices=["findniche", "fastmoss"],

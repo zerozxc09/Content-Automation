@@ -143,3 +143,29 @@ def generate_script(product: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
     script["hashtags"] = _hashtags(product, cfg)
     script["generator"] = generator
     return script
+
+
+def flow_scene_prompt(
+    product: dict[str, Any], script: dict[str, Any], extra: str = ""
+) -> str:
+    """Turn the affiliate script into a Google Flow scene prompt (video, no on-screen text)."""
+    name = str(product.get("name", "the product"))
+    category = str(product.get("category", "beauty"))
+    points = script.get("points") or []
+    cta = str(script.get("cta", "")).rstrip("!")
+    visuals = "; ".join(str(p).rstrip(".") for p in points[:3]) if points else "product close-ups"
+    parts = [
+        f"Vertical 9:16 TikTok affiliate clip for “{name}” ({category} niche).",
+        f"Concept: {str(script.get('hook', '')).rstrip('.')}.",
+        "Visuals: hero shot of the product on a clean pastel beauty-studio set, "
+        "macro texture detail, soft bright lighting, subtle camera orbit, "
+        "generous empty space at the top for captions added later in TikTok.",
+        f"Show in order: {visuals}.",
+    ]
+    if cta:
+        parts.append(f"Final frame: elegant product still, room for a “{cta}” caption.")
+    parts.append("No on-screen text, no logos, no watermarks, no human faces.")
+    parts.append("Modern, high-contrast, scroll-stopping pacing.")
+    if extra:
+        parts.append(extra.strip())
+    return " ".join(parts)

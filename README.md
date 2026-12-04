@@ -143,6 +143,19 @@ python run.py flow --prompt "Glass serum bottle on pastel pedestal, slow orbit, 
     --duration 5 --aspect 9:16 --resolution 360p
 ```
 
+**Full TikTok affiliate workflow** — product → hook/caption/hashtags → Flow clip
+→ upload package (with direct download links):
+
+```bash
+python run.py trending                          # rank what's hot in Beauty/PH
+python run.py flow-video --product FN-001       # or --data file.csv / --top 1
+```
+
+Writes `output/flow_<ts>_<id>/` with `video.mp4` (Google Flow, 9:16), plus
+`caption.txt`, `flow_prompt.txt`, `checklist.md`, `manifest.json`. If Flow is
+unreachable the caption/prompt/checklist are still written and `pending.md`
+explains how to finish the video on your machine.
+
 - Clips land in `~/flow-mcp-out/<project>/scene-NN.mp4`
 - Specs live in `config.yaml` → `flow:` (duration, 9:16, 360p, credit cap)
 - **Credit costs** (Omni 1.2 Flash): 720p = 3/sec up to 10 s, 6/sec after;

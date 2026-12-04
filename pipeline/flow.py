@@ -162,6 +162,7 @@ class FlowClient:
         if model:
             scene["model"] = model
 
+        started_at = time.time()
         queued = self.generate(project, [scene])
         job_ids = [str(j["id"]) for j in queued.get("jobs", []) if isinstance(j, dict) and j.get("id")]
         result: dict[str, Any] = {"queued": queued, "job_ids": job_ids}
@@ -182,7 +183,15 @@ class FlowClient:
         output_dir = queued.get("output_dir") or str(
             Path.home() / "flow-mcp-out" / project.replace(r"[^\w.-]", "_")
         )
-        files = sorted(str(p) for p in Path(output_dir).glob("*.mp4")) if Path(output_dir).exists() else []
+        # Only clips produced by THIS job (ignore stale mp4s from earlier runs)
+        newest_first: list[Path] = []
+        if Path(output_dir).exists():
+            newest_first = sorted(
+                Path(output_dir).glob("*.mp4"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+        files = [str(p) for p in newest_first if p.stat().st_mtime >= started_at - 5]
         result["output_dir"] = output_dir
         result["files"] = files
         return result
